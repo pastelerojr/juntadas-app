@@ -414,6 +414,8 @@
   </div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <script>
 // ══════════════════════════════════════════
 // STATE
@@ -434,16 +436,36 @@ let curGTab = 'pend';
 let cfCb = null;
 
 // ══════════════════════════════════════════
+// FIREBASE
+// ══════════════════════════════════════════
+firebase.initializeApp({
+  apiKey: "AIzaSyB8zo-he4qUJm5WZTHh3rwynUKs_B3UvR0",
+  authDomain: "chicasporfavor-55b79.firebaseapp.com",
+  databaseURL: "https://chicasporfavor-55b79-default-rtdb.firebaseio.com",
+  projectId: "chicasporfavor-55b79",
+  storageBucket: "chicasporfavor-55b79.firebasestorage.app",
+  messagingSenderId: "614331811959",
+  appId: "1:614331811959:web:ec8f2f9cbd76190c385e72"
+});
+const db = firebase.database();
+
+// ══════════════════════════════════════════
 // PERSISTENCE
 // ══════════════════════════════════════════
-function load() {
-  try {
-    const d = localStorage.getItem('juntadas_v2');
-    if (d) S = {...S, ...JSON.parse(d)};
-  } catch(e){}
-}
 function save() {
-  localStorage.setItem('juntadas_v2', JSON.stringify(S));
+  db.ref('state').set(S);
+}
+function load() {
+  db.ref('state').on('value', (snap) => {
+    const d = snap.val();
+    if (d) {
+      S.groupName = d.groupName || S.groupName;
+      S.members   = d.members  ? Object.values(d.members)  : S.members;
+      S.juntadas  = d.juntadas ? Object.values(d.juntadas) : [];
+      S.gastos    = d.gastos   ? Object.values(d.gastos)   : [];
+    }
+    renderCurrentPage();
+  });
 }
 
 // ══════════════════════════════════════════
@@ -473,6 +495,14 @@ function go(page) {
   else if (page === 'stats') renderStats();
   else if (page === 'gastos') renderGastos();
   else if (page === 'config') renderConfig();
+}
+
+function renderCurrentPage() {
+  if (curPage==='home') renderHome();
+  else if (curPage==='juntadas') renderJuntadas();
+  else if (curPage==='stats') renderStats();
+  else if (curPage==='gastos') renderGastos();
+  else if (curPage==='config') renderConfig();
 }
 
 // ══════════════════════════════════════════
@@ -954,16 +984,14 @@ function importData(e) {
 }
 
 function resetAll() {
-  localStorage.removeItem('juntadas_v2');
   S={groupName:'El Grupo',members:[...DEF_MEMBERS],juntadas:[],gastos:[]};
-  save(); renderConfig(); renderHome(); toast('Datos reseteados','err');
+  save(); toast('Datos reseteados','err');
 }
 
 // ══════════════════════════════════════════
 // INIT
 // ══════════════════════════════════════════
-load();
-renderHome();
+load(); // conecta Firebase y hace el primer render cuando llegan los datos
 document.getElementById('fab').onclick = openJuntadaModal;
 </script>
 </body>

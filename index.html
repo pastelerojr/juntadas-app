@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0f0f0f">
+  <title>Juntadas</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    :root{
+      --bg:#0f0f0f;--surface:#1a1a1a;--surface2:#242424;--surface3:#2e2e2e;
+      --accent:#7c3aed;--accent-light:#9d5ff5;--accent-dim:rgba(124,58,237,.15);
+      --text:#ffffff;--muted:#777;--border:#2a2a2a;
+      --green:#10b981;--red:#ef4444;--yellow:#f59e0b;
+      --r:16px;--rsm:10px;
+    }
+    html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;overflow:hidden}
+    #app{height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:480px;margin:0 auto;position:relative}
+    #content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+
+    /* ── Pages ── */
+    .page{display:none;padding:20px 16px 96px;min-height:100%;animation:fadeUp .22s ease}
+    .page.active{display:block}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+    /* ── Tab Bar ── */
+    #tab-bar{background:#111;border-top:1px solid var(--border);display:flex;padding-bottom:env(safe-area-inset-bottom,4px);flex-shrink:0}
+    .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 6px;cursor:pointer;border:none;background:none;color:var(--muted);font-size:10px;font-weight:500;transition:color .2s;letter-spacing:.3px}
+    .tab.active{color:var(--accent)}
+    .tab svg{width:22px;height:22px;stroke-width:1.8}
+
+    /* ── FAB ── */
+    #fab{position:fixed;bottom:76px;right:18px;width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;font-size:26px;border:none;cursor:pointer;box-shadow:0 6px 24px rgba(124,58,237,.45);display:flex;align-items:center;justify-content:center;z-index:200;transition:transform .15s,box-shadow .15s;line-height:1}
+    #fab:active{transform:scale(.9);box-shadow:0 3px 12px rgba(124,58,237,.4)}
+    #fab.hidden{display:none}
+
+    /* ── Cards ── */
+    .card{background:var(--surface);border-radius:var(--r);padding:16px;margin-bottom:12px}
+
+    /* ── Headings ── */
+    .page-title{font-size:26px;font-weight:700;margin-bottom:18px;letter-spacing:-.5px}
+    .section-title{font-size:16px;font-weight:600;margin-bottom:12px}
+    .text-muted{color:var(--muted);font-size:13px}
+
+    /* ── Buttons ── */
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 20px;border-radius:var(--rsm);border:none;font-size:15px;font-weight:600;cursor:pointer;transition:transform .12s,filter .12s;width:100%}
+    .btn:active{transform:scale(.97)}
+    .btn-primary{background:var(--accent);color:#fff}
+    .btn-primary:active{filter:brightness(.9)}
+    .btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+    .btn-danger{background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.2)}
+    .btn-sm{padding:8px 14px;font-size:13px;width:auto}
+    .btn-icon{width:36px;height:36px;padding:0;border-radius:50%;background:var(--surface2);border:none;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px}
+
+    /* ── Inputs ── */
+    .form-group{margin-bottom:14px}
+    .form-label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+    .input{width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:var(--rsm);padding:12px 14px;color:var(--text);font-size:15px;outline:none;transition:border-color .2s;-webkit-appearance:none;appearance:none}
+    .input:focus{border-color:var(--accent)}
+    .input::placeholder{color:#444}
+    textarea.input{resize:none}
+    select.input option{background:var(--surface2)}
+
+    /* ── Modals ── */
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:500;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .25s;backdrop-filter:blur(4px)}
+    .overlay.open{opacity:1;pointer-events:all}
+    .sheet{background:#161616;border-radius:22px 22px 0 0;padding:20px 20px 32px;width:100%;max-height:92vh;overflow-y:auto;transform:translateY(100%);transition:transform .3s cubic-bezier(.4,0,.2,1)}
+    .overlay.open .sheet{transform:translateY(0)}
+    .sheet-handle{width:36px;height:4px;background:var(--surface3);border-radius:2px;margin:0 auto 20px}
+    .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+    .modal-title{font-size:20px;font-weight:700}
+    .close-btn{width:32px;height:32px;border-radius:50%;background:var(--surface2);border:none;color:var(--muted);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:background .15s}
+    .close-btn:active{background:var(--surface3)}
+
+    /* ── Toast ── */
+    #toasts{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:999;display:flex;flex-direction:column;gap:8px;width:min(360px,calc(100% - 32px));pointer-events:none}
+    .toast{background:#252525;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;font-weight:500;border-left:3px solid var(--accent);box-shadow:0 4px 24px rgba(0,0,0,.5);animation:toastIn .3s ease,toastOut .3s ease 2.8s forwards}
+    .toast.ok{border-color:var(--green)}
+    .toast.err{border-color:var(--red)}
+    @keyframes toastIn{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes toastOut{to{opacity:0;transform:translateY(-8px)}}
+
+    /* ── Confirm ── */
+    #confirm{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:900;display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(4px)}
+    #confirm.open{opacity:1;pointer-events:all}
+    .confirm-box{background:#1c1c1c;border-radius:var(--r);padding:24px;width:100%;max-width:320px;border:1px solid var(--border)}
+    .confirm-box h3{font-size:18px;margin-bottom:8px}
+    .confirm-box p{color:var(--muted);font-size:14px;margin-bottom:20px;line-height:1.5}
+    .confirm-btns{display:flex;gap:10px}
+    .confirm-btns .btn{flex:1}
+
+    /* ── Dashboard ── */
+    .hero{background:linear-gradient(135deg,#150a2e 0%,#1e0d40 50%,#0f0a1e 100%);border-radius:var(--r);padding:22px 20px;margin-bottom:14px;border:1px solid rgba(124,58,237,.25);position:relative;overflow:hidden}
+    .hero::before{content:'';position:absolute;top:-40px;right:-40px;width:160px;height:160px;border-radius:50%;background:rgba(124,58,237,.08);pointer-events:none}
+    .hero h1{font-size:28px;font-weight:800;letter-spacing:-.5px}
+    .hero .sub{color:rgba(255,255,255,.45);font-size:13px;margin-top:5px;font-weight:500}
+    .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+    .stat-card{background:var(--surface);border-radius:var(--r);padding:16px}
+    .stat-val{font-size:28px;font-weight:800;letter-spacing:-.5px;line-height:1;margin-bottom:5px}
+    .stat-val.accent{color:var(--accent-light)}
+    .stat-val.sm{font-size:18px;padding-top:4px}
+    .stat-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+    .sec-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+
+    /* ── Juntada Items ── */
+    .j-item{display:flex;align-items:center;gap:14px;padding:14px;background:var(--surface);border-radius:var(--r);margin-bottom:10px;cursor:pointer;transition:background .15s}
+    .j-item:active{background:var(--surface2)}
+    .j-emoji{width:50px;height:50px;background:var(--surface2);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+    .j-info{flex:1;min-width:0}
+    .j-place{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .j-meta{font-size:12px;color:var(--muted);margin-top:3px}
+    .badge{background:var(--accent-dim);color:var(--accent-light);font-size:11px;padding:4px 9px;border-radius:20px;font-weight:700;white-space:nowrap;flex-shrink:0}
+
+    /* ── Checklist Grid ── */
+    .check-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .chk{display:flex;align-items:center;gap:10px;background:var(--surface2);border-radius:var(--rsm);padding:10px 12px;cursor:pointer;transition:background .15s,border .15s;border:1.5px solid transparent}
+    .chk.on{background:var(--accent-dim);border-color:rgba(124,58,237,.35)}
+    .chk-box{width:18px;height:18px;border:2px solid var(--border);border-radius:5px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;transition:all .15s}
+    .chk.on .chk-box{background:var(--accent);border-color:var(--accent);color:#fff}
+    .chk-lbl{font-size:13px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+    /* ── Stats ── */
+    .rank-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border)}
+    .rank-row:last-child{border-bottom:none}
+    .rank-n{width:22px;font-size:12px;color:var(--muted);font-weight:800;text-align:center;flex-shrink:0}
+    .rank-n.top{color:var(--accent)}
+    .rank-name{font-size:15px;font-weight:600;flex:1}
+    .rank-pct{font-size:12px;color:var(--muted);flex-shrink:0}
+    .prog-wrap{background:var(--surface2);border-radius:4px;height:5px;margin-top:5px;overflow:hidden}
+    .prog-bar{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--accent-light));transition:width .6s ease}
+    .bar-month{font-size:10px;text-anchor:middle;fill:#555;font-family:-apple-system,sans-serif}
+    .bar-val{font-size:11px;text-anchor:middle;fill:#ddd;font-weight:700;font-family:-apple-system,sans-serif}
+
+    /* ── Gastos ── */
+    .pill-tabs{display:flex;gap:8px;margin-bottom:16px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+    .pill-tabs::-webkit-scrollbar{display:none}
+    .pill{padding:7px 16px;border-radius:20px;background:var(--surface);border:1.5px solid var(--border);color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .15s}
+    .pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
+    .g-card{background:var(--surface);border-radius:var(--r);padding:14px;margin-bottom:10px}
+    .g-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+    .g-desc{font-size:15px;font-weight:700}
+    .g-meta{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5}
+    .g-amount{font-size:22px;font-weight:800;flex-shrink:0}
+    .debt-inner{background:rgba(255,255,255,.04);border-radius:8px;padding:10px;margin-top:10px}
+    .debt-inner-title{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px;font-weight:700}
+    .debt-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px}
+    .debt-row:last-child{border-bottom:none}
+    .debt-row strong{font-weight:700}
+    .settled-lbl{font-size:11px;color:var(--green);font-weight:700}
+    .g-actions{display:flex;gap:8px;margin-top:12px}
+
+    /* ── Resumen deudas ── */
+    .summary-row{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid var(--border)}
+    .summary-row:last-child{border-bottom:none}
+    .summary-names{font-size:15px;font-weight:600}
+    .summary-arrow{font-size:12px;color:var(--muted);margin-top:2px}
+    .summary-amount{font-size:20px;font-weight:800;color:var(--red)}
+
+    /* ── Chips ── */
+    .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+    .chip{font-size:12px;padding:4px 10px;border-radius:20px;font-weight:600}
+    .chip.on{background:var(--accent-dim);color:var(--accent-light)}
+    .chip.off{background:var(--surface2);color:var(--muted)}
+
+    /* ── Config ── */
+    .member-row{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-radius:var(--rsm);margin-bottom:8px}
+    .member-num{width:26px;height:26px;border-radius:50%;background:var(--accent-dim);color:var(--accent-light);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .member-inp{flex:1;background:transparent;border:none;color:var(--text);font-size:15px;font-weight:600;outline:none;padding:2px 0}
+    .member-inp::placeholder{color:#444}
+    .divider{height:1px;background:var(--border);margin:14px 0}
+
+    /* ── Misc ── */
+    .empty{text-align:center;padding:48px 24px;color:var(--muted)}
+    .empty .ico{font-size:52px;margin-bottom:14px;display:block}
+    .empty p{font-size:15px;line-height:1.5}
+    .stretch{display:flex;flex-direction:column;gap:10px}
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="content">
+
+    <!-- ═══════ HOME ═══════ -->
+    <div id="page-home" class="page active">
+      <div class="hero">
+        <h1 id="home-name">El Grupo</h1>
+        <div class="sub" id="home-sub"></div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-val" id="s-total">0</div>
+          <div class="stat-lbl">Juntadas este año</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="s-avg">—</div>
+          <div class="stat-lbl">Promedio asist.</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val accent sm" id="s-star">—</div>
+          <div class="stat-lbl">Más presente</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val sm" id="s-next">—</div>
+          <div class="stat-lbl">Próxima juntada</div>
+        </div>
+      </div>
+      <div class="sec-header">
+        <div class="section-title" style="margin:0">Últimas juntadas</div>
+        <button class="btn btn-sm btn-secondary" onclick="go('juntadas')">Ver todas</button>
+      </div>
+      <div id="home-list"></div>
+    </div>
+
+    <!-- ═══════ JUNTADAS ═══════ -->
+    <div id="page-juntadas" class="page">
+      <div class="page-title">Juntadas</div>
+      <div id="j-list"></div>
+    </div>
+
+    <!-- ═══════ STATS ═══════ -->
+    <div id="page-stats" class="page">
+      <div class="page-title">Estadísticas</div>
+      <div class="card">
+        <div class="section-title">Juntadas por mes · <span id="chart-year"></span></div>
+        <div style="overflow-x:auto">
+          <svg id="bar-chart" viewBox="0 0 360 120" width="100%" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-val" id="st-total">0</div><div class="stat-lbl">Total histórico</div></div>
+        <div class="stat-card"><div class="stat-val" id="st-hours">—</div><div class="stat-lbl">Horas juntos</div></div>
+        <div class="stat-card"><div class="stat-val accent" id="st-streak">0</div><div class="stat-lbl">Racha (meses)</div></div>
+        <div class="stat-card"><div class="stat-val sm" id="st-place">—</div><div class="stat-lbl">Lugar favorito</div></div>
+      </div>
+      <div class="card">
+        <div class="section-title">Ranking de asistencia</div>
+        <div id="ranking"></div>
+      </div>
+    </div>
+
+    <!-- ═══════ GASTOS ═══════ -->
+    <div id="page-gastos" class="page">
+      <div class="page-title">Gastos</div>
+      <div class="pill-tabs">
+        <div class="pill on" data-gt="pend" onclick="switchGTab('pend')">Pendientes</div>
+        <div class="pill" data-gt="hist" onclick="switchGTab('hist')">Historial</div>
+        <div class="pill" data-gt="resumen" onclick="switchGTab('resumen')">Resumen</div>
+      </div>
+      <div id="gt-pend"><div id="g-pend-list"></div></div>
+      <div id="gt-hist" style="display:none"><div id="g-hist-list"></div></div>
+      <div id="gt-resumen" style="display:none">
+        <div class="card"><div class="section-title">Deudas pendientes</div><div id="g-resumen-list"></div></div>
+      </div>
+    </div>
+
+    <!-- ═══════ CONFIG ═══════ -->
+    <div id="page-config" class="page">
+      <div class="page-title">Configuración</div>
+      <div class="card">
+        <div class="section-title">Nombre del grupo</div>
+        <div class="form-group"><input type="text" class="input" id="cfg-name" placeholder="Nombre del grupo"></div>
+        <button class="btn btn-primary" onclick="saveGroupName()">Guardar nombre</button>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="section-title">Integrantes</div>
+        <div id="members-cfg"></div>
+        <button class="btn btn-primary" style="margin-top:12px" onclick="saveMembers()">Guardar integrantes</button>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="section-title">Datos</div>
+        <div class="stretch">
+          <button class="btn btn-secondary" onclick="exportData()">📤 Exportar JSON</button>
+          <label class="btn btn-secondary" style="cursor:pointer">
+            📥 Importar JSON
+            <input type="file" accept=".json" style="display:none" onchange="importData(event)">
+          </label>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <button class="btn btn-danger" onclick="doConfirm('Resetear todos los datos','Se borrarán TODAS las juntadas, gastos y configuración. Esta acción es irreversible.',resetAll)">🗑️ Resetear todos los datos</button>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- ═══════ TAB BAR ═══════ -->
+  <nav id="tab-bar">
+    <button class="tab active" data-p="home" onclick="go('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>Inicio
+    </button>
+    <button class="tab" data-p="juntadas" onclick="go('juntadas')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Juntadas
+    </button>
+    <button class="tab" data-p="stats" onclick="go('stats')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Stats
+    </button>
+    <button class="tab" data-p="gastos" onclick="go('gastos')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>Gastos
+    </button>
+    <button class="tab" data-p="config" onclick="go('config')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Config
+    </button>
+  </nav>
+
+  <button id="fab">+</button>
+</div><!-- /app -->
+
+<!-- ═══════ MODAL: Nueva Juntada ═══════ -->
+<div id="m-juntada" class="overlay" onclick="overlayClose(event,'m-juntada')">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">Nueva Juntada</div>
+      <button class="close-btn" onclick="closeM('m-juntada')">✕</button>
+    </div>
+    <form onsubmit="saveJuntada(event)">
+      <div class="form-group">
+        <label class="form-label">Fecha *</label>
+        <input type="date" class="input" id="j-date" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Lugar *</label>
+        <input type="text" class="input" id="j-place" placeholder="Casa de Mati, Bar El Sol..." required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Descripción</label>
+        <textarea class="input" id="j-desc" placeholder="¿Qué hicieron?" rows="2"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Horas juntos (opcional)</label>
+        <input type="number" class="input" id="j-hours" placeholder="3" min="0" max="48" step="0.5">
+      </div>
+      <div class="form-group">
+        <label class="form-label">¿Quiénes fueron?</label>
+        <div class="check-grid" id="j-attendees"></div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="margin-top:10px">Guardar Juntada 🎉</button>
+    </form>
+  </div>
+</div>
+
+<!-- ═══════ MODAL: Detalle Juntada ═══════ -->
+<div id="m-detail" class="overlay" onclick="overlayClose(event,'m-detail')">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="modal-header">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span id="d-emoji" style="font-size:32px"></span>
+        <div><div class="modal-title" id="d-place"></div><div class="text-muted" id="d-date"></div></div>
+      </div>
+      <button class="close-btn" onclick="closeM('m-detail')">✕</button>
+    </div>
+    <div id="d-desc" style="font-size:14px;color:#999;margin-bottom:12px;line-height:1.5"></div>
+    <div id="d-hours" style="font-size:13px;color:var(--muted);margin-bottom:14px"></div>
+    <div style="font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">Asistentes</div>
+    <div class="chips" id="d-chips"></div>
+    <div class="divider"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div style="font-size:15px;font-weight:600">Gastos de esta juntada</div>
+      <button class="btn btn-sm btn-secondary" onclick="addGastoFromDetail()">+ Agregar</button>
+    </div>
+    <div id="d-gastos"></div>
+    <div class="divider"></div>
+    <button class="btn btn-danger" id="d-del-btn">🗑️ Eliminar juntada</button>
+  </div>
+</div>
+
+<!-- ═══════ MODAL: Nuevo Gasto ═══════ -->
+<div id="m-gasto" class="overlay" onclick="overlayClose(event,'m-gasto')">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">Nuevo Gasto</div>
+      <button class="close-btn" onclick="closeM('m-gasto')">✕</button>
+    </div>
+    <form onsubmit="saveGasto(event)">
+      <div class="form-group">
+        <label class="form-label">Descripción *</label>
+        <input type="text" class="input" id="g-desc" placeholder="Pizza, Uber, Entradas..." required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Monto total *</label>
+        <input type="number" class="input" id="g-amount" placeholder="0.00" min="0.01" step="0.01" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">¿Quién pagó? *</label>
+        <select class="input" id="g-payer" required></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Juntada asociada</label>
+        <select class="input" id="g-juntada"><option value="">Sin juntada específica</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">¿Entre quiénes se divide?</label>
+        <div class="check-grid" id="g-split"></div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="margin-top:10px">Guardar Gasto 💸</button>
+    </form>
+  </div>
+</div>
+
+<!-- ═══════ TOASTS + CONFIRM ═══════ -->
+<div id="toasts"></div>
+<div id="confirm">
+  <div class="confirm-box">
+    <h3 id="cf-title"></h3>
+    <p id="cf-msg"></p>
+    <div class="confirm-btns">
+      <button class="btn btn-secondary" onclick="closeConfirm()">Cancelar</button>
+      <button class="btn btn-danger" id="cf-ok">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+const DEF_MEMBERS = ['Mati','Sofi','Lucas','Caro','Nico','Vale','Fede','Juli','Maxi','Male'];
+const EMOJIS = ['🎉','🍕','🎮','🎯','🍻','🎸','🌮','🎲','🏈','🎪','🎬','🎤','🎳','🎠','🌟'];
+
+let S = {
+  groupName: 'El Grupo',
+  members: [...DEF_MEMBERS],
+  juntadas: [],
+  gastos: []
+};
+
+let curPage = 'home';
+let curDetailId = null;
+let curGTab = 'pend';
+let cfCb = null;
+
+// ══════════════════════════════════════════
+// PERSISTENCE
+// ══════════════════════════════════════════
+function load() {
+  try {
+    const d = localStorage.getItem('juntadas_v2');
+    if (d) S = {...S, ...JSON.parse(d)};
+  } catch(e){}
+}
+function save() {
+  localStorage.setItem('juntadas_v2', JSON.stringify(S));
+}
+
+// ══════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════
+function go(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelector(`.tab[data-p="${page}"]`)?.classList.add('active');
+  document.getElementById('content').scrollTop = 0;
+  curPage = page;
+
+  const fab = document.getElementById('fab');
+  if (page === 'home' || page === 'juntadas') {
+    fab.classList.remove('hidden');
+    fab.onclick = openJuntadaModal;
+  } else if (page === 'gastos') {
+    fab.classList.remove('hidden');
+    fab.onclick = () => openGastoModal(null);
+  } else {
+    fab.classList.add('hidden');
+  }
+
+  if (page === 'home') renderHome();
+  else if (page === 'juntadas') renderJuntadas();
+  else if (page === 'stats') renderStats();
+  else if (page === 'gastos') renderGastos();
+  else if (page === 'config') renderConfig();
+}
+
+// ══════════════════════════════════════════
+// MODALS
+// ══════════════════════════════════════════
+function openM(id) { document.getElementById(id).classList.add('open'); document.body.style.overflow='hidden'; }
+function closeM(id) { document.getElementById(id).classList.remove('open'); document.body.style.overflow=''; }
+function overlayClose(e, id) { if (e.target.id===id) closeM(id); }
+
+// ══════════════════════════════════════════
+// CONFIRM
+// ══════════════════════════════════════════
+function doConfirm(title, msg, cb) {
+  document.getElementById('cf-title').textContent = title;
+  document.getElementById('cf-msg').textContent = msg;
+  cfCb = cb;
+  document.getElementById('confirm').classList.add('open');
+}
+function closeConfirm() { document.getElementById('confirm').classList.remove('open'); cfCb=null; }
+document.getElementById('cf-ok').onclick = () => { if(cfCb) cfCb(); closeConfirm(); };
+
+// ══════════════════════════════════════════
+// TOASTS
+// ══════════════════════════════════════════
+function toast(msg, type='') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+
+// ══════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+function fmtDate(s) {
+  if (!s) return '—';
+  const [y,m,d] = s.split('-');
+  const ms = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return `${+d} ${ms[+m-1]} ${y}`;
+}
+function fmtShort(s) {
+  if (!s) return '—';
+  const [y,m,d] = s.split('-');
+  const ms = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return `${+d} ${ms[+m-1]}`;
+}
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function emoji(idx) { return EMOJIS[idx % EMOJIS.length]; }
+function jIdx(j) { return S.juntadas.indexOf(j); }
+function sorted() { return [...S.juntadas].sort((a,b)=>b.date.localeCompare(a.date)); }
+function thisYear() { return S.juntadas.filter(j=>j.date?.startsWith(new Date().getFullYear()+'')); }
+function today() { return new Date().toISOString().split('T')[0]; }
+
+// Checklist helpers
+function buildChecklist(containerId, allItems, selected=[]) {
+  document.getElementById(containerId).innerHTML = allItems.map(name=>{
+    const on = selected.includes(name);
+    return `<div class="chk${on?' on':''}" onclick="toggleChk(this)">
+      <div class="chk-box">${on?'✓':''}</div>
+      <span class="chk-lbl">${esc(name)}</span>
+    </div>`;
+  }).join('');
+}
+function toggleChk(el) {
+  el.classList.toggle('on');
+  el.querySelector('.chk-box').textContent = el.classList.contains('on') ? '✓' : '';
+}
+function getChecked(containerId) {
+  return [...document.getElementById(containerId).querySelectorAll('.chk.on')]
+    .map(el=>el.querySelector('.chk-lbl').textContent);
+}
+
+// ══════════════════════════════════════════
+// HOME
+// ══════════════════════════════════════════
+function renderHome() {
+  document.getElementById('home-name').textContent = S.groupName;
+  document.getElementById('home-sub').textContent = `${new Date().getFullYear()} · ${S.members.length} integrantes`;
+
+  const yr = thisYear();
+  document.getElementById('s-total').textContent = yr.length;
+
+  if (yr.length) {
+    const avg = yr.reduce((s,j)=>s+(j.attendees?.length||0),0)/yr.length;
+    document.getElementById('s-avg').textContent = Math.round(avg/S.members.length*100)+'%';
+  } else {
+    document.getElementById('s-avg').textContent = '—';
+  }
+
+  const counts = memberCounts();
+  const top = Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('s-star').textContent = top?.[0] || '—';
+
+  const future = S.juntadas.filter(j=>j.date>today()).sort((a,b)=>a.date.localeCompare(b.date));
+  document.getElementById('s-next').textContent = future[0] ? fmtShort(future[0].date) : '—';
+
+  const recent = sorted().slice(0,3);
+  document.getElementById('home-list').innerHTML = recent.length
+    ? recent.map(j=>jItemHTML(j)).join('')
+    : '<div class="empty"><span class="ico">📅</span><p>Registrá tu primera juntada tocando el +</p></div>';
+}
+
+function jItemHTML(j) {
+  const i = jIdx(j);
+  return `<div class="j-item" onclick="openDetail('${j.id}')">
+    <div class="j-emoji">${emoji(i)}</div>
+    <div class="j-info">
+      <div class="j-place">${esc(j.place)}</div>
+      <div class="j-meta">${fmtDate(j.date)}</div>
+    </div>
+    <div class="badge">${j.attendees?.length||0}/${S.members.length}</div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════
+// JUNTADAS
+// ══════════════════════════════════════════
+function renderJuntadas() {
+  const list = sorted();
+  document.getElementById('j-list').innerHTML = list.length
+    ? list.map(j=>jItemHTML(j)).join('')
+    : '<div class="empty"><span class="ico">📅</span><p>Tocá + para registrar tu primera juntada</p></div>';
+}
+
+function openJuntadaModal() {
+  document.getElementById('j-date').value = today();
+  document.getElementById('j-place').value = '';
+  document.getElementById('j-desc').value = '';
+  document.getElementById('j-hours').value = '';
+  buildChecklist('j-attendees', S.members, []);
+  openM('m-juntada');
+}
+
+function saveJuntada(e) {
+  e.preventDefault();
+  const date = document.getElementById('j-date').value;
+  const place = document.getElementById('j-place').value.trim();
+  const desc = document.getElementById('j-desc').value.trim();
+  const hours = parseFloat(document.getElementById('j-hours').value)||0;
+  const attendees = getChecked('j-attendees');
+
+  if (!date||!place) { toast('Completá fecha y lugar','err'); return; }
+
+  S.juntadas.push({id:uid(), date, place, description:desc, hours, attendees, createdAt:new Date().toISOString()});
+  save();
+  closeM('m-juntada');
+  toast('Juntada guardada 🎉','ok');
+  if (curPage==='juntadas') renderJuntadas();
+  else if (curPage==='home') renderHome();
+}
+
+// ── DETAIL ──
+function openDetail(id) {
+  const j = S.juntadas.find(x=>x.id===id);
+  if (!j) return;
+  curDetailId = id;
+  const i = jIdx(j);
+  document.getElementById('d-emoji').textContent = emoji(i);
+  document.getElementById('d-place').textContent = j.place;
+  document.getElementById('d-date').textContent = fmtDate(j.date);
+  document.getElementById('d-desc').textContent = j.description || '';
+  document.getElementById('d-hours').textContent = j.hours ? `⏱ ${j.hours} horas` : '';
+
+  document.getElementById('d-chips').innerHTML = S.members.map(m=>{
+    const was = j.attendees?.includes(m);
+    return `<span class="chip ${was?'on':'off'}">${esc(m)}</span>`;
+  }).join('');
+
+  renderDetailGastos(id);
+
+  document.getElementById('d-del-btn').onclick = () => {
+    doConfirm('Eliminar juntada', `¿Eliminar "${j.place}"? También se eliminarán sus gastos asociados.`, ()=>deleteJuntada(id));
+  };
+  openM('m-detail');
+}
+
+function renderDetailGastos(jid) {
+  const gs = S.gastos.filter(g=>g.juntadaId===jid);
+  document.getElementById('d-gastos').innerHTML = gs.length
+    ? gs.map(g=>{
+        const pp = g.splitAmong?.length ? (g.amount/g.splitAmong.length) : 0;
+        return `<div style="background:var(--surface2);border-radius:10px;padding:11px;margin-bottom:8px">
+          <div style="display:flex;justify-content:space-between">
+            <span style="font-weight:600;font-size:14px">${esc(g.description)}</span>
+            <span style="font-weight:700">$${fmt$(g.amount)}</span>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px">Pagó ${esc(g.paidBy)} · $${pp.toFixed(2)} c/u · ${g.settled?'<span style="color:var(--green)">✓ Saldado</span>':'pendiente'}</div>
+        </div>`;
+      }).join('')
+    : '<div class="text-muted" style="font-size:13px;padding:4px 0">Sin gastos registrados</div>';
+}
+
+function addGastoFromDetail() {
+  closeM('m-detail');
+  openGastoModal(curDetailId);
+}
+
+function deleteJuntada(id) {
+  S.juntadas = S.juntadas.filter(j=>j.id!==id);
+  S.gastos = S.gastos.filter(g=>g.juntadaId!==id);
+  save();
+  closeM('m-detail');
+  toast('Juntada eliminada','err');
+  if (curPage==='juntadas') renderJuntadas();
+  else renderHome();
+}
+
+// ══════════════════════════════════════════
+// STATS
+// ══════════════════════════════════════════
+function memberCounts() {
+  const c = {};
+  S.members.forEach(m=>c[m]=0);
+  S.juntadas.forEach(j=>(j.attendees||[]).forEach(m=>{ if(m in c) c[m]++; }));
+  return c;
+}
+
+function renderStats() {
+  const yr = new Date().getFullYear();
+  document.getElementById('chart-year').textContent = yr;
+  const months = Array(12).fill(0);
+  S.juntadas.forEach(j=>{
+    if (j.date?.startsWith(yr+'')) months[+j.date.split('-')[1]-1]++;
+  });
+  renderBarChart(months);
+
+  document.getElementById('st-total').textContent = S.juntadas.length;
+  const hours = S.juntadas.reduce((s,j)=>s+(j.hours||0),0);
+  document.getElementById('st-hours').textContent = hours ? hours+'h' : '—';
+  document.getElementById('st-streak').textContent = calcStreak();
+
+  const places = {};
+  S.juntadas.forEach(j=>{ if(j.place) places[j.place]=(places[j.place]||0)+1; });
+  const topPlace = Object.entries(places).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('st-place').textContent = topPlace?.[0] || '—';
+
+  const counts = memberCounts();
+  const rankData = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  const maxC = rankData[0]?.[1]||1;
+
+  document.getElementById('ranking').innerHTML = rankData.map(([name,count],i)=>`
+    <div class="rank-row">
+      <div class="rank-n ${i<3?'top':''}">${i+1}</div>
+      <div style="flex:1">
+        <div style="display:flex;justify-content:space-between">
+          <span class="rank-name">${esc(name)}</span>
+          <span class="rank-pct">${count} · ${S.juntadas.length?Math.round(count/S.juntadas.length*100):0}%</span>
+        </div>
+        <div class="prog-wrap"><div class="prog-bar" style="width:${maxC?(count/maxC*100):0}%"></div></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function calcStreak() {
+  if (!S.juntadas.length) return 0;
+  let streak=0, d=new Date(), y=d.getFullYear(), m=d.getMonth();
+  for (let i=0;i<24;i++) {
+    const key=`${y}-${String(m+1).padStart(2,'0')}`;
+    if (S.juntadas.some(j=>j.date?.startsWith(key))) {
+      streak++;
+    } else if (i>0) break;
+    if (--m<0) { m=11; y--; }
+  }
+  return streak;
+}
+
+function renderBarChart(months) {
+  const LBLS=['E','F','M','A','M','J','J','A','S','O','N','D'];
+  const max=Math.max(...months,1);
+  const W=360,bW=20,gp=(W-12*bW)/13,maxH=68,baseY=92;
+  let svg='';
+  months.forEach((c,i)=>{
+    const x=gp+i*(bW+gp);
+    const bH=Math.max((c/max)*maxH,c>0?4:2);
+    const y=baseY-bH;
+    const fill=c>0?'#7c3aed':'#2a2a2a';
+    svg+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bW}" height="${bH.toFixed(1)}" fill="${fill}" rx="5"/>
+<text x="${(x+bW/2).toFixed(1)}" y="108" class="bar-month">${LBLS[i]}</text>
+${c>0?`<text x="${(x+bW/2).toFixed(1)}" y="${(y-5).toFixed(1)}" class="bar-val">${c}</text>`:''}`;
+  });
+  document.getElementById('bar-chart').innerHTML=svg;
+}
+
+// ══════════════════════════════════════════
+// GASTOS
+// ══════════════════════════════════════════
+function fmt$(n) {
+  return Number(n).toLocaleString('es-AR',{minimumFractionDigits:0,maximumFractionDigits:2});
+}
+
+function switchGTab(tab) {
+  curGTab=tab;
+  document.querySelectorAll('.pill-tabs .pill').forEach(p=>p.classList.toggle('on',p.dataset.gt===tab));
+  document.getElementById('gt-pend').style.display=tab==='pend'?'block':'none';
+  document.getElementById('gt-hist').style.display=tab==='hist'?'block':'none';
+  document.getElementById('gt-resumen').style.display=tab==='resumen'?'block':'none';
+}
+
+function renderGastos() {
+  renderPending();
+  renderHistorial();
+  renderResumen();
+}
+
+function renderPending() {
+  const pend = S.gastos.filter(g=>!g.settled);
+  document.getElementById('g-pend-list').innerHTML = pend.length
+    ? pend.map(g=>gastoHTML(g,true)).join('')
+    : '<div class="empty"><span class="ico">✅</span><p>Sin gastos pendientes</p></div>';
+}
+
+function renderHistorial() {
+  const all = [...S.gastos].sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+  document.getElementById('g-hist-list').innerHTML = all.length
+    ? all.map(g=>gastoHTML(g,false)).join('')
+    : '<div class="empty"><span class="ico">📋</span><p>Sin gastos registrados</p></div>';
+}
+
+function gastoHTML(g, showSettle) {
+  const j = g.juntadaId ? S.juntadas.find(x=>x.id===g.juntadaId) : null;
+  const pp = g.splitAmong?.length ? (g.amount/g.splitAmong.length) : 0;
+  const debtors = (g.splitAmong||[]).filter(m=>m!==g.paidBy);
+
+  return `<div class="g-card">
+    <div class="g-top">
+      <div style="flex:1">
+        <div class="g-desc">${esc(g.description)}</div>
+        <div class="g-meta">Pagó <strong>${esc(g.paidBy)}</strong> · ${g.splitAmong?.length||0} personas · $${pp.toFixed(2)} c/u${j?`<br>📅 ${esc(j.place)}`:''}</div>
+        ${g.settled?`<div class="settled-lbl">✓ Saldado</div>`:''}
+      </div>
+      <div class="g-amount">$${fmt$(g.amount)}</div>
+    </div>
+    ${!g.settled && debtors.length ? `
+    <div class="debt-inner">
+      <div class="debt-inner-title">Deben a ${esc(g.paidBy)}</div>
+      ${debtors.map(m=>`<div class="debt-row"><span>${esc(m)}</span><strong>$${pp.toFixed(2)}</strong></div>`).join('')}
+    </div>` : ''}
+    <div class="g-actions">
+      ${showSettle&&!g.settled?`<button class="btn btn-sm btn-secondary" onclick="settleGasto('${g.id}')">✓ Saldar</button>`:''}
+      <button class="btn btn-sm btn-danger" style="flex:1" onclick="doConfirm('Eliminar gasto','¿Eliminar este gasto?',()=>deleteGasto('${g.id}'))">Eliminar</button>
+    </div>
+  </div>`;
+}
+
+function settleGasto(id) {
+  const g=S.gastos.find(x=>x.id===id);
+  if (g) { g.settled=true; save(); renderGastos(); toast('Gasto saldado ✓','ok'); }
+}
+function deleteGasto(id) {
+  S.gastos=S.gastos.filter(g=>g.id!==id);
+  save(); renderGastos(); toast('Gasto eliminado');
+}
+
+function renderResumen() {
+  const net={};
+  S.members.forEach(m=>net[m]=0);
+  S.gastos.filter(g=>!g.settled).forEach(g=>{
+    const pp=g.amount/(g.splitAmong?.length||1);
+    (g.splitAmong||[]).forEach(m=>{
+      if (m!==g.paidBy) { net[g.paidBy]=(net[g.paidBy]||0)+pp; net[m]=(net[m]||0)-pp; }
+    });
+  });
+
+  const creds=[],debts=[];
+  Object.entries(net).forEach(([m,b])=>{
+    if (b>0.01) creds.push({name:m,amt:b});
+    else if (b<-0.01) debts.push({name:m,amt:-b});
+  });
+
+  const rows=[];
+  let ci=0,di=0;
+  while(ci<creds.length&&di<debts.length){
+    const c=creds[ci],d=debts[di];
+    const a=Math.min(c.amt,d.amt);
+    rows.push({from:d.name,to:c.name,amt:a});
+    c.amt-=a; d.amt-=a;
+    if(c.amt<0.01)ci++;
+    if(d.amt<0.01)di++;
+  }
+
+  document.getElementById('g-resumen-list').innerHTML = rows.length
+    ? rows.map(r=>`<div class="summary-row">
+        <div>
+          <div class="summary-names">${esc(r.from)}</div>
+          <div class="summary-arrow">→ le debe a ${esc(r.to)}</div>
+        </div>
+        <div class="summary-amount">$${r.amt.toFixed(2)}</div>
+      </div>`).join('')
+    : '<div style="text-align:center;padding:24px 0;color:var(--muted)">Sin deudas pendientes 🎉</div>';
+}
+
+// Gasto modal
+function openGastoModal(juntadaId=null) {
+  document.getElementById('g-desc').value='';
+  document.getElementById('g-amount').value='';
+
+  const payer=document.getElementById('g-payer');
+  payer.innerHTML=S.members.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('');
+
+  const jSel=document.getElementById('g-juntada');
+  jSel.innerHTML='<option value="">Sin juntada específica</option>'+
+    sorted().map(j=>`<option value="${j.id}"${j.id===juntadaId?' selected':''}>${esc(j.place)} (${fmtShort(j.date)})</option>`).join('');
+
+  buildChecklist('g-split',S.members,[...S.members]);
+  openM('m-gasto');
+}
+
+function saveGasto(e) {
+  e.preventDefault();
+  const desc=document.getElementById('g-desc').value.trim();
+  const amount=parseFloat(document.getElementById('g-amount').value);
+  const paidBy=document.getElementById('g-payer').value;
+  const juntadaId=document.getElementById('g-juntada').value||null;
+  const splitAmong=getChecked('g-split');
+
+  if (!desc||isNaN(amount)||amount<=0) { toast('Completá descripción y monto','err'); return; }
+  if (!splitAmong.length) { toast('Seleccioná entre quiénes se divide','err'); return; }
+
+  S.gastos.push({id:uid(),description:desc,amount,paidBy,juntadaId,splitAmong,settled:false,createdAt:new Date().toISOString()});
+  save();
+  closeM('m-gasto');
+  toast('Gasto guardado 💸','ok');
+  if (curPage==='gastos') renderGastos();
+}
+
+// ══════════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════════
+function renderConfig() {
+  document.getElementById('cfg-name').value=S.groupName;
+  document.getElementById('members-cfg').innerHTML=S.members.map((m,i)=>`
+    <div class="member-row">
+      <div class="member-num">${i+1}</div>
+      <input class="member-inp" type="text" value="${esc(m)}" id="mi-${i}" placeholder="Nombre ${i+1}">
+    </div>`).join('');
+}
+
+function saveGroupName() {
+  const n=document.getElementById('cfg-name').value.trim();
+  if (!n) { toast('Ingresá un nombre','err'); return; }
+  S.groupName=n; save(); toast('Nombre guardado ✓','ok');
+}
+
+function saveMembers() {
+  const vals=[...Array(10)].map((_,i)=>document.getElementById('mi-'+i)?.value.trim()).filter(Boolean);
+  if (vals.length!==10) { toast('Completá los 10 integrantes','err'); return; }
+  S.members=vals; save(); toast('Integrantes guardados ✓','ok');
+}
+
+function exportData() {
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`juntadas-${today()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Datos exportados 📤','ok');
+}
+
+function importData(e) {
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try {
+      const d=JSON.parse(ev.target.result);
+      doConfirm('Importar datos','Esto reemplazará todos los datos actuales. ¿Continuás?',()=>{
+        S={...S,...d}; save(); renderConfig(); toast('Datos importados ✓','ok');
+      });
+    } catch { toast('Archivo inválido','err'); }
+  };
+  r.readAsText(f);
+  e.target.value='';
+}
+
+function resetAll() {
+  localStorage.removeItem('juntadas_v2');
+  S={groupName:'El Grupo',members:[...DEF_MEMBERS],juntadas:[],gastos:[]};
+  save(); renderConfig(); renderHome(); toast('Datos reseteados','err');
+}
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+load();
+renderHome();
+document.getElementById('fab').onclick = openJuntadaModal;
+</script>
+</body>
+</html>
